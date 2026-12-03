@@ -1,6 +1,6 @@
 // オフラインでも開けるようにするためのファイル
 // アプリを更新したときは、下の CACHE の数字を1つ増やしてください（例：diary-v2）
-const CACHE = 'diary-v1';
+const CACHE = 'diary-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

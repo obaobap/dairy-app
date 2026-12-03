@@ -87,6 +87,13 @@ textarea::placeholder{color:var(--ink2);opacity:.6}
 .cal-cell.today .dn{background:var(--accent);color:var(--card)!important;border-radius:50%}
 .cal-cell.future{opacity:.35;pointer-events:none}
 .cal-cell.blank{border-top-color:transparent}
+.cal-cell{position:relative}
+.cal-cell.ph{background-size:cover;background-position:center;border-radius:6px;border-top-color:transparent;margin:2px;aspect-ratio:auto;box-shadow:var(--shadow)}
+.cal-cell.ph::before{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(to bottom,rgba(0,0,0,.35),rgba(0,0,0,0) 55%)}
+.cal-cell.ph .dn{position:relative;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6);font-weight:600}
+.cal-cell.ph.today .dn{text-shadow:none}
+.cal-cell.ph .mk{position:absolute;right:2px;bottom:2px;font-size:13px;background:rgba(255,255,255,.85);border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+.cal-cell.ph .dot{display:none}
 
 /* さがす */
 .search-box{width:100%;font-size:16px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);outline:0;margin-bottom:12px;-webkit-appearance:none;appearance:none}
@@ -662,8 +669,9 @@ $('#deleteEntry').addEventListener('click', async () => {
 });
 
 /* ========== カレンダー ========== */
-let calY, calM;
+let calY, calM, calURLs = [], calSeq = 0;
 async function renderCal() {
+  const seq = ++calSeq;
   $('#calTitle').textContent = `${calY}年${calM + 1}月`;
   const now = new Date(); const t = today();
   $('#nextMonth').disabled = calY > now.getFullYear() || (calY === now.getFullYear() && calM >= now.getMonth());
@@ -671,13 +679,23 @@ async function renderCal() {
   const list = await tx('entries', 'readonly', s => s.getAll(IDBKeyRange.bound(start, end)));
   const map = Object.fromEntries(list.map(e => [e.date, e]));
   const first = new Date(calY, calM, 1).getDay(), days = new Date(calY, calM + 1, 0).getDate();
+  // 写真がある日は、その日の1枚目の写真をマスの背景にする
+  const newURLs = [], bg = {};
+  for (const e of list) {
+    const id = (e.photoIds || [])[0]; if (!id) continue;
+    const rec = await getPhoto(id); if (!rec) continue;
+    const u = URL.createObjectURL(rec.blob); newURLs.push(u); bg[e.date] = u;
+  }
+  if (seq !== calSeq) { newURLs.forEach(u => URL.revokeObjectURL(u)); return; }
+  calURLs.forEach(u => URL.revokeObjectURL(u)); calURLs = newURLs;
   let h = '';
   for (let i = 0; i < first; i++) h += '<div class="cal-cell blank"></div>';
   for (let d = 1; d <= days; d++) {
     const ds = `${calY}-${pad2(calM + 1)}-${pad2(d)}`, e = map[ds], wd = (first + d - 1) % 7;
-    const cls = ['cal-cell', wd === 0 ? 'sun' : '', wd === 6 ? 'sat' : '', ds === t ? 'today' : '', ds > t ? 'future' : ''].join(' ');
+    const cls = ['cal-cell', wd === 0 ? 'sun' : '', wd === 6 ? 'sat' : '', ds === t ? 'today' : '', ds > t ? 'future' : '', bg[ds] ? 'ph' : ''].join(' ');
     const mk = e ? (e.mood ? `<span class="mk">${MOODS[e.mood - 1].e}</span>` : '<span class="dot"></span>') : '';
-    h += `<button class="${cls}" data-d="${ds}"><span class="dn">${d}</span>${mk}</button>`;
+    const style = bg[ds] ? ` style="background-image:url('${bg[ds]}')"` : '';
+    h += `<button class="${cls}" data-d="${ds}"${style}><span class="dn">${d}</span>${mk}</button>`;
   }
   $('#calGrid').innerHTML = h;
   $('#calStats').textContent = list.length ? `この月は ${list.length}日 書きました` : 'この月の日記はまだありません';
