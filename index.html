@@ -80,7 +80,10 @@ textarea::placeholder{color:var(--ink2);opacity:.6}
 .cal-week span{font-size:12px;color:var(--ink2);padding-bottom:6px}
 .cal-week span:first-child,.cal-cell.sun .dn{color:var(--red)}
 .cal-week span:last-child,.cal-cell.sat .dn{color:var(--blue)}
-.cal-cell{aspect-ratio:1/1.2;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:5px;gap:3px}
+.cal-grid{grid-auto-rows:74px}
+#v-cal{padding-left:8px;padding-right:8px}
+#v-cal .page{padding:10px 4px 6px;border-left:0}
+.cal-cell{min-height:56px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:5px;gap:3px}
 .cal-cell .dn{font-size:14px;width:26px;height:26px;display:grid;place-items:center}
 .cal-cell .mk{font-size:20px;line-height:1;font-family:system-ui,sans-serif}
 .cal-cell .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:6px}
@@ -88,11 +91,11 @@ textarea::placeholder{color:var(--ink2);opacity:.6}
 .cal-cell.future{opacity:.35;pointer-events:none}
 .cal-cell.blank{border-top-color:transparent}
 .cal-cell{position:relative}
-.cal-cell.ph{background-size:cover;background-position:center;border-radius:6px;border-top-color:transparent;margin:2px;aspect-ratio:auto;box-shadow:var(--shadow)}
-.cal-cell.ph::before{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(to bottom,rgba(0,0,0,.35),rgba(0,0,0,0) 55%)}
-.cal-cell.ph .dn{position:relative;color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6);font-weight:600}
-.cal-cell.ph.today .dn{text-shadow:none}
-.cal-cell.ph .mk{position:absolute;right:2px;bottom:2px;font-size:13px;background:rgba(255,255,255,.85);border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+/* 写真のある日：マス全体に写真、日付は左上・気分は右下の隅に小さく */
+.cal-cell.ph{background-size:cover;background-position:center;border-radius:6px;border-top-color:transparent;margin:1px;padding:0;box-shadow:var(--shadow);overflow:hidden}
+.cal-cell.ph .dn{position:absolute;top:3px;left:3px;width:auto;height:auto;min-width:20px;padding:1px 5px;font-size:12px;line-height:1.4;border-radius:9px;background:rgba(0,0,0,.45);color:#fff!important;font-weight:600}
+.cal-cell.ph.today .dn{background:var(--accent);border-radius:9px}
+.cal-cell.ph .mk{position:absolute;right:3px;bottom:3px;font-size:14px;background:rgba(255,255,255,.88);border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
 .cal-cell.ph .dot{display:none}
 
 /* さがす */
@@ -698,8 +701,21 @@ async function renderCal() {
     h += `<button class="${cls}" data-d="${ds}"${style}><span class="dn">${d}</span>${mk}</button>`;
   }
   $('#calGrid').innerHTML = h;
+  sizeCal(Math.ceil((first + days) / 7));
   $('#calStats').textContent = list.length ? `この月は ${list.length}日 書きました` : 'この月の日記はまだありません';
 }
+// 画面の下まで使うように、週の数に合わせてマスの高さを決める
+let calRows = 5;
+function sizeCal(rows) {
+  if (rows) calRows = rows;
+  const grid = $('#calGrid'); if (!grid.offsetParent) return;
+  const top = grid.getBoundingClientRect().top;
+  const reserve = $('#tabs').offsetHeight + 72; // 下のタブと「この月は○日書きました」の分
+  const w = grid.clientWidth / 7;
+  const h = Math.min(Math.floor((window.innerHeight - top - reserve) / calRows), Math.floor(w * 2.0));
+  grid.style.gridAutoRows = Math.max(60, Math.min(160, h)) + 'px';
+}
+window.addEventListener('resize', () => sizeCal());
 $('#calGrid').addEventListener('click', async e => {
   const b = e.target.closest('[data-d]'); if (!b) return;
   await openDate(b.dataset.d); switchView('v-write');
