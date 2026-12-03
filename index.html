@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efe0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1c18" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="日記">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>日記</title>
+<style>
+:root{
+  --paper:#f5efe0;--paper-d:#ece3cf;--card:#fbf8ef;--ink:#3a3128;--ink2:#85776a;
+  --line:#ddd0b5;--accent:#9a4b2f;--accent-soft:#efdccd;--red:#b8392b;--blue:#3d6a8c;
+  --shadow:0 1px 0 rgba(80,60,30,.06),0 2px 10px rgba(80,60,30,.08);
+  --font:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#1f1c18;--paper-d:#191714;--card:#2a2621;--ink:#ece3d2;--ink2:#a89a86;
+  --line:#40382f;--accent:#d9926a;--accent-soft:#4a3528;--red:#d0604f;--blue:#7fa6c4;
+  --shadow:0 2px 10px rgba(0,0,0,.3);
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font)}
+body{min-height:100vh;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.invisible{visibility:hidden}
+body.locked #app{display:none}
+body:not(.locked) #lock{display:none}
+
+#app{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.view{display:none;padding:calc(env(safe-area-inset-top) + 6px) 14px 24px;max-width:680px;margin:0 auto}
+.view.active{display:block}
+
+/* 書く */
+.date-head{display:flex;align-items:center;justify-content:space-between;padding:8px 0 6px}
+.date-wrap{text-align:center;flex:1}
+.date-year{font-size:13px;color:var(--ink2);letter-spacing:.2em;display:flex;justify-content:center;align-items:center;gap:8px;min-height:22px}
+.stamp{border:1.5px solid var(--red);color:var(--red);border-radius:4px;font-size:11px;padding:1px 5px;letter-spacing:.1em;transform:rotate(-6deg);font-weight:700}
+.date-head h1{margin:2px 0 0;font-size:24px;font-weight:600;letter-spacing:.05em}
+.nav-btn{width:44px;height:44px;font-size:30px;color:var(--ink2);border-radius:50%;line-height:1}
+.nav-btn:disabled{opacity:.2}
+.link-btn{display:block;margin:0 auto 8px;color:var(--accent);font-size:14px;text-decoration:underline}
+.page{background:var(--card);border-radius:6px;box-shadow:var(--shadow);padding:14px 18px 20px;border-left:4px double var(--line)}
+.label{font-size:13px;color:var(--accent);letter-spacing:.15em;margin:20px 0 6px;display:flex;align-items:center;gap:8px}
+.label::after{content:"";flex:1;height:1px;background:var(--line)}
+textarea.ruled{display:block;width:100%;border:0;outline:0;resize:none;background-color:transparent;font-size:17px;line-height:2em;padding:0 2px;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2em - 1px),var(--line) calc(2em - 1px),var(--line) 2em);
+  background-attachment:local;overflow:hidden}
+textarea::placeholder{color:var(--ink2);opacity:.6}
+.row-picks{display:flex;flex-wrap:wrap;column-gap:20px}
+.row-picks .label{margin-top:6px}
+.picks{display:flex;gap:2px}
+.pick{width:42px;height:42px;border-radius:50%;font-size:22px;display:grid;place-items:center;filter:grayscale(1);opacity:.4;transition:.15s;font-family:system-ui,sans-serif}
+.pick.on{filter:none;opacity:1;background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent) inset}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;gap:4px}
+.chip button{font-size:15px;opacity:.7;padding:0 2px;color:inherit}
+.tag-input{margin-top:8px;width:100%;border:0;border-bottom:1px dashed var(--line);background:transparent;padding:8px 2px;font-size:16px;outline:0;border-radius:0}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.photo-grid:empty{display:none}
+.photo-grid button{display:block;background:#fff;padding:4px 4px 12px;box-shadow:var(--shadow);transform:rotate(var(--r,0deg))}
+.photo-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--paper-d)}
+.add-photo{display:inline-block;margin-top:12px;padding:8px 14px;border:1px dashed var(--ink2);border-radius:6px;color:var(--ink2);font-size:14px;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:26px;font-size:12px;color:var(--ink2);min-height:20px}
+.danger-link{color:var(--red);font-size:13px}
+
+/* カレンダー */
+.cal-head{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.cal-head h1,.simple-head h1{font-size:22px;margin:0;font-weight:600;letter-spacing:.08em}
+.simple-head{padding:16px 2px 12px}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal-week span{font-size:12px;color:var(--ink2);padding-bottom:6px}
+.cal-week span:first-child,.cal-cell.sun .dn{color:var(--red)}
+.cal-week span:last-child,.cal-cell.sat .dn{color:var(--blue)}
+.cal-cell{aspect-ratio:1/1.2;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:5px;gap:3px}
+.cal-cell .dn{font-size:14px;width:26px;height:26px;display:grid;place-items:center}
+.cal-cell .mk{font-size:20px;line-height:1;font-family:system-ui,sans-serif}
+.cal-cell .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:6px}
+.cal-cell.today .dn{background:var(--accent);color:var(--card)!important;border-radius:50%}
+.cal-cell.future{opacity:.35;pointer-events:none}
+.cal-cell.blank{border-top-color:transparent}
+
+/* さがす */
+.search-box{width:100%;font-size:16px;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);outline:0;margin-bottom:12px;-webkit-appearance:none;appearance:none}
+.filter .chip{background:transparent;border:1px solid var(--line);color:var(--ink2)}
+.filter .chip.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.res{display:block;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
+.res-date{font-size:14px;color:var(--accent);display:flex;gap:8px;align-items:center}
+.res-date .em{font-family:system-ui,sans-serif}
+.res-snip{font-size:15px;margin-top:4px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.res-tags{font-size:12px;color:var(--ink2);margin-top:4px}
+mark{background:#f3d98a;color:#3a3128;padding:0 1px}
+.empty{text-align:center;color:var(--ink2);padding:40px 0;font-size:14px}
+
+/* 設定 */
+h2{font-size:14px;color:var(--accent);letter-spacing:.15em;margin:22px 4px 8px;font-weight:600}
+.card{background:var(--card);border-radius:8px;box-shadow:var(--shadow);padding:2px 16px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.btn{padding:8px 16px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font-size:14px;white-space:nowrap;display:inline-block;cursor:pointer;text-align:center}
+.btn.primary{background:var(--accent);color:var(--card)}
+.btn:disabled{opacity:.4}
+.muted{color:var(--ink2)}.small{font-size:13px;line-height:1.7}.center{text-align:center}
+.note{padding:12px 0;margin:0}
+.warn{color:var(--red)}
+
+/* タブ */
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper-d);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:11px;color:var(--ink2)}
+#tabs button.active{color:var(--accent)}
+#tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ロック */
+#lock{position:fixed;inset:0;z-index:100;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+.lock-inner{width:100%;max-width:330px;text-align:center}
+.emblem{width:60px;height:60px;margin:0 auto 14px;border-radius:14px;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-size:28px;font-weight:700}
+.lock-title{font-size:20px;margin:0 0 6px;letter-spacing:.1em}
+.lock-msg{font-size:13px;color:var(--ink2);min-height:2.8em;margin:0 0 12px;line-height:1.5}
+.lock-msg.err{color:var(--red)}
+.dots{display:flex;justify-content:center;gap:18px;margin-bottom:28px}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink2)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 26px;justify-content:center}
+.key{width:72px;height:72px;border-radius:50%;font-size:28px;background:var(--card);box-shadow:var(--shadow)}
+.key:active{background:var(--accent-soft)}
+.key.plain{background:none;box-shadow:none;font-size:14px;color:var(--ink2);line-height:1.3}
+.key.plain:active{background:var(--accent-soft)}
+#pkOffer .btn{display:block;width:100%;margin-top:12px;padding:12px}
+#lockCancel{margin-top:22px}
+
+/* 写真ビューア・シート・トースト */
+#viewer{position:fixed;inset:0;z-index:50;background:rgba(20,16,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+#viewer img{max-width:100%;max-height:76vh;object-fit:contain}
+.viewer-bar{display:flex;gap:16px;margin-top:18px}
+.viewer-bar .btn{color:#f5efe0;border-color:#f5efe0}
+#sheet{position:fixed;inset:0;z-index:60;background:rgba(20,16,12,.4);display:flex;align-items:flex-end}
+.sheet-in{background:var(--card);width:100%;padding:22px 20px calc(22px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;text-align:center}
+.sheet-in p{margin:0 0 16px;line-height:1.7}
+.sheet-in .btn{display:block;width:100%;max-width:360px;margin:10px auto 0;padding:12px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:200;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body class="locked">
+
+<!-- ロック画面 -->
+<div id="lock">
+  <div class="lock-inner">
+    <div class="emblem">記</div>
+    <p id="lockTitle" class="lock-title">日記</p>
+    <p id="lockMsg" class="lock-msg"></p>
+    <div id="padArea">
+      <div id="dots" class="dots"><i></i><i></i><i></i><i></i></div>
+      <div id="keypad" class="keypad">
+        <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+        <button class="key plain invisible" id="pkUnlock">Face ID<br>で解除</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key plain" data-k="del" aria-label="1文字消す">削除</button>
+      </div>
+    </div>
+    <div id="pkOffer" class="hidden">
+      <button id="pkOfferYes" class="btn primary">Face IDを使う</button>
+      <button id="pkOfferNo" class="btn">あとで（設定から登録できます）</button>
+    </div>
+    <button id="lockCancel" class="link-btn hidden">キャンセル</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- 書く -->
+  <section id="v-write" class="view active">
+    <header class="date-head">
+      <button class="nav-btn" id="prevDay" aria-label="前の日">‹</button>
+      <div class="date-wrap">
+        <div class="date-year"><span id="dateYear"></span><span id="todayStamp" class="stamp hidden">今日</span></div>
+        <h1 id="dateTitle"></h1>
+      </div>
+      <button class="nav-btn" id="nextDay" aria-label="次の日">›</button>
+    </header>
+    <button id="goToday" class="link-btn hidden">今日の日記へ</button>
+    <div class="page">
+      <div class="row-picks">
+        <div><div class="label">気分</div><div id="moodPick" class="picks"></div></div>
+        <div><div class="label">天気</div><div id="weatherPick" class="picks"></div></div>
+      </div>
+      <div class="label">本文</div>
+      <textarea id="fBody" class="ruled" data-min="5" placeholder="今日はどんな一日でしたか"></textarea>
+      <div class="label">今日学んだこと</div>
+      <textarea id="fLearned" class="ruled" data-min="2" placeholder="本や仕事、会話から学んだこと"></textarea>
+      <div class="label">今日気づいたこと</div>
+      <textarea id="fNoticed" class="ruled" data-min="2" placeholder="ふと気づいたこと、感じたこと"></textarea>
+      <div class="label">タグ</div>
+      <div id="tagChips" class="chips"></div>
+      <input id="tagInput" class="tag-input" list="tagList" placeholder="タグを追加（改行または読点で確定）" enterkeyhint="done" autocomplete="off">
+      <datalist id="tagList"></datalist>
+      <div class="label">写真</div>
+      <div id="photoGrid" class="photo-grid"></div>
+      <label class="add-photo" id="addPhotoLabel">＋ 写真を追加<input type="file" id="photoInput" accept="image/*" multiple hidden></label>
+      <div class="foot"><span id="saveStatus"></span><button id="deleteEntry" class="danger-link hidden">この日の日記を削除</button></div>
+    </div>
+  </section>
+
+  <!-- カレンダー -->
+  <section id="v-cal" class="view">
+    <header class="cal-head">
+      <button class="nav-btn" id="prevMonth" aria-label="前の月">‹</button>
+      <h1 id="calTitle"></h1>
+      <button class="nav-btn" id="nextMonth" aria-label="次の月">›</button>
+    </header>
+    <div class="page">
+      <div class="cal-week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+      <div id="calGrid" class="cal-grid"></div>
+      <p id="calStats" class="muted center small"></p>
+    </div>
+  </section>
+
+  <!-- さがす -->
+  <section id="v-search" class="view">
+    <header class="simple-head"><h1>さがす</h1></header>
+    <input id="q" class="search-box" type="search" placeholder="キーワードで検索" enterkeyhint="search" autocomplete="off">
+    <div id="tagFilter" class="chips filter"></div>
+    <div id="results"></div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="v-settings" class="view">
+    <header class="simple-head"><h1>設定</h1></header>
+    <h2>ロック</h2>
+    <div class="card">
+      <div class="set-row"><div><div>Face ID（パスキー）</div><div id="pkStatus" class="muted small"></div></div><button id="pkBtn" class="btn"></button></div>
+      <div class="set-row"><div>暗証番号を変更</div><button id="changePin" class="btn">変更</button></div>
+      <div class="set-row"><div>今すぐロック</div><button id="lockNowBtn" class="btn">ロック</button></div>
+    </div>
+    <h2>バックアップ</h2>
+    <div class="card">
+      <p id="backupInfo" class="small note"></p>
+      <div class="set-row"><div>書き出す（写真を含む）</div><button id="exportBtn" class="btn">書き出す</button></div>
+      <div class="set-row"><div>バックアップから読み込む</div><label class="btn" id="importLabel">読み込む<input type="file" id="importInput" accept=".json,application/json" hidden></label></div>
+    </div>
+    <h2>データ</h2>
+    <div class="card"><p id="dataInfo" class="small note"></p></div>
+    <p class="muted small" style="margin:14px 4px">日記はこのiPhoneの中だけに保存され、外部には送信されません。暗証番号を忘れると開けなくなるので、ときどき書き出して保存しておいてください。</p>
+  </section>
+
+  <nav id="tabs">
+    <button data-view="v-write" class="active"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>書く</span></button>
+    <button data-view="v-cal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>カレンダー</span></button>
+    <button data-view="v-search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>さがす</span></button>
+    <button data-view="v-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>設定</span></button>
+  </nav>
+</div>
+
+<div id="viewer" class="hidden">
+  <img id="viewerImg" alt="">
+  <div class="viewer-bar"><button id="viewerDel" class="btn">削除</button><button id="viewerClose" class="btn">閉じる</button></div>
+</div>
+<div id="sheet" class="hidden"><div class="sheet-in"><p id="sheetMsg"></p><button id="sheetOk" class="btn primary"></button><button id="sheetCancel" class="btn">キャンセル</button></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ========== 基本ユーティリティ ========== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const today = () => ymd(new Date());
+const WD = '日月火水木金土';
+const fmtDate = s => { const d = parseYmd(s); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const b64u = buf => { let s = ''; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const MOODS = [
+  { v: 1, e: '😢', l: 'つらい' }, { v: 2, e: '😕', l: 'いまいち' }, { v: 3, e: '😐', l: 'ふつう' },
+  { v: 4, e: '🙂', l: 'よい' }, { v: 5, e: '😄', l: 'とてもよい' }
+];
+const WEATHERS = [
+  { v: 'sunny', e: '☀️', l: '晴れ' }, { v: 'cloudy', e: '☁️', l: '曇り' }, { v: 'rainy', e: '☔', l: '雨' },
+  { v: 'snowy', e: '❄️', l: '雪' }, { v: 'stormy', e: '🌀', l: '荒れ' }
+];
+const MAX_PHOTOS = 6;
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ========== IndexedDB ========== */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('diary-db', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('entries')) d.createObjectStore('entries', { keyPath: 'date' });
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    let result; const r = fn(t.objectStore(store));
+    if (r) r.onsuccess = () => { result = r.result; };
+    t.oncomplete = () => res(result);
+    t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const getEntry = d => tx('entries', 'readonly', s => s.get(d));
+const putEntry = e => tx('entries', 'readwrite', s => s.put(e));
+const delEntry = d => tx('entries', 'readwrite', s => s.delete(d));
+const allEntries = () => tx('entries', 'readonly', s => s.getAll());
+const getPhoto = id => tx('photos', 'readonly', s => s.get(id));
+const putPhoto = p => tx('photos', 'readwrite', s => s.put(p));
+const delPhoto = id => tx('photos', 'readwrite', s => s.delete(id));
+const allPhotos = () => tx('photos', 'readonly', s => s.getAll());
+const getMeta = k => tx('meta', 'readonly', s => s.get(k)).then(r => r ? r.value : undefined);
+const setMeta = (k, v) => tx('meta', 'readwrite', s => s.put({ key: k, value: v }));
+const delMeta = k => tx('meta', 'readwrite', s => s.delete(k));
+
+/* ========== ロック（暗証番号・パスキー） ========== */
+let unlocked = false, appInited = false;
+// 写真選択や共有シートの最中に画面が隠れてもロックしないためのフラグ
+let suppressUntil = 0;
+const suppress = (ms = 120000) => { suppressUntil = Date.now() + ms; };
+const release = () => { suppressUntil = Date.now() + 1500; };
+
+async function hashPin(pin, saltB64) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: fromB64u(saltB64), iterations: 150000, hash: 'SHA-256' }, key, 256);
+  return b64u(bits);
+}
+async function savePin(pin) {
+  const salt = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  await setMeta('pin', { salt, hash: await hashPin(pin, salt) });
+}
+async function verifyPin(pin) {
+  const rec = await getMeta('pin'); if (!rec) return false;
+  return (await hashPin(pin, rec.salt)) === rec.hash;
+}
+
+const L = { buf: '', cb: null, onCancel: null, busy: false };
+const dotsEls = $$('#dots i');
+function drawDots() { dotsEls.forEach((d, i) => d.classList.toggle('on', i < L.buf.length)); }
+function pinPad(title, msg, cb, onCancel = null) {
+  $('#lockTitle').textContent = title;
+  const m = $('#lockMsg'); m.textContent = msg; m.classList.remove('err');
+  $('#padArea').classList.remove('hidden'); $('#pkOffer').classList.add('hidden');
+  L.buf = ''; drawDots(); L.cb = cb; L.onCancel = onCancel;
+  $('#lockCancel').classList.toggle('hidden', !onCancel);
+}
+function padError(msg) {
+  const m = $('#lockMsg'); m.textContent = msg; m.classList.add('err');
+  const d = $('#dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  L.buf = ''; drawDots();
+}
+$('#keypad').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || L.busy) return;
+  const k = b.dataset.k;
+  if (k === 'del') { L.buf = L.buf.slice(0, -1); drawDots(); return; }
+  if (L.buf.length >= 4) return;
+  L.buf += k; drawDots();
+  if (L.buf.length === 4) {
+    L.busy = true; const v = L.buf;
+    setTimeout(async () => { try { await L.cb(v); } finally { L.busy = false; } }, 120);
+  }
+});
+$('#lockCancel').addEventListener('click', () => { const f = L.onCancel; L.onCancel = null; if (f) f(); });
+
+function showLock() { document.body.classList.add('locked'); }
+function hideLock() { document.body.classList.remove('locked'); }
+
+async function startSetup() {
+  $('#pkUnlock').classList.add('invisible');
+  pinPad('暗証番号を設定', '4桁の数字を決めてください', p1 => {
+    pinPad('もう一度入力', '確認のため、同じ番号を入力してください', async p2 => {
+      if (p1 !== p2) { await startSetup(); padError('番号が一致しませんでした。最初からやり直してください'); return; }
+      await savePin(p1);
+      if (pkSupported()) showPkOffer(); else onUnlocked();
+    });
+  });
+}
+function showPkOffer() {
+  $('#lockTitle').textContent = 'Face IDも使いますか？';
+  const m = $('#lockMsg'); m.classList.remove('err');
+  m.textContent = '登録すると、暗証番号の代わりにFace IDで開けます。';
+  $('#padArea').classList.add('hidden'); $('#pkOffer').classList.remove('hidden');
+}
+$('#pkOfferYes').addEventListener('click', async () => {
+  const ok = await registerPasskey();
+  if (ok) toast('Face IDを登録しました');
+  onUnlocked();
+});
+$('#pkOfferNo').addEventListener('click', () => onUnlocked());
+
+async function startUnlock() {
+  const hasPk = pkSupported() && !!(await getMeta('passkeyId'));
+  $('#pkUnlock').classList.toggle('invisible', !hasPk);
+  pinPad('日記', '暗証番号を入力してください', checkPin);
+  return hasPk;
+}
+async function checkPin(p) {
+  const until = +localStorage.getItem('lockUntil') || 0;
+  if (Date.now() < until) { padError(`しばらくお待ちください（あと${Math.ceil((until - Date.now()) / 1000)}秒）`); return; }
+  if (await verifyPin(p)) { localStorage.removeItem('failCount'); localStorage.removeItem('lockUntil'); onUnlocked(); return; }
+  const f = (+localStorage.getItem('failCount') || 0) + 1;
+  localStorage.setItem('failCount', f);
+  if (f >= 5) {
+    const sec = 30 * Math.pow(2, Math.min(f - 5, 5));
+    localStorage.setItem('lockUntil', Date.now() + sec * 1000);
+    padError(`${f}回間違えたため、${sec}秒間入力できません`);
+  } else padError(`番号が違います（${f}回目）`);
+}
+
+async function onUnlocked() {
+  unlocked = true; hideLock();
+  if (!appInited) { appInited = true; await initApp(); }
+  else {
+    const v = $('.view.active').id;
+    if (v === 'v-cal') renderCal(); else if (v === 'v-search') renderSearch(); else if (v === 'v-settings') renderSettings();
+  }
+}
+async function lockNow() {
+  if (!unlocked) return;
+  unlocked = false; showLock();
+  closeViewer(); closeSheet();
+  flushSave().catch(() => {});
+  return startUnlock();
+}
+
+/* パスキー（WebAuthn）：Face IDで解除するための鍵 */
+const pkSupported = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+let pkBusy = false;
+async function registerPasskey() {
+  if (pkBusy) return false; pkBusy = true; suppress();
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: '日記' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: '日記アプリ', displayName: '日記アプリ' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
+      timeout: 60000, attestation: 'none'
+    }});
+    await setMeta('passkeyId', b64u(cred.rawId));
+    return true;
+  } catch (e) {
+    if (e && e.name !== 'NotAllowedError') toast('Face IDを登録できませんでした');
+    return false;
+  } finally { pkBusy = false; release(); }
+}
+async function passkeyUnlock() {
+  if (pkBusy) return false;
+  const id = await getMeta('passkeyId'); if (!id) return false;
+  pkBusy = true; suppress();
+  try {
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: 'public-key', id: fromB64u(id) }],
+      userVerification: 'required', timeout: 60000
+    }});
+    if (!a || b64u(a.rawId) !== id) return false;
+    const flags = new Uint8Array(a.response.authenticatorData)[32];
+    return !!(flags & 0x04); // 本人確認（Face IDなど）が行われたか
+  } catch (e) { return false; }
+  finally { pkBusy = false; release(); }
+}
+async function tryPasskey() { if (await passkeyUnlock()) { localStorage.removeItem('failCount'); onUnlocked(); } }
+$('#pkUnlock').addEventListener('click', tryPasskey);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (Date.now() < suppressUntil) return;
+    flushSave().catch(() => {});
+    if (unlocked) lockNow();
+  } else {
+    if (Date.now() < suppressUntil) release();
+  }
+});
+window.addEventListener('pagehide', () => { flushSave().catch(() => {}); });
+
+/* ========== 書く（編集画面） ========== */
+let curDate = today(), cur = null, dirty = false, saveTimer = null, photoURLs = [];
+const blankEntry = date => ({ date, body: '', learned: '', noticed: '', mood: 0, weather: '', tags: [], photoIds: [], _exists: false });
+
+async function openDate(date) {
+  await flushSave();
+  curDate = date;
+  const e = await getEntry(date);
+  cur = e ? Object.assign(blankEntry(date), JSON.parse(JSON.stringify(e)), { _exists: true }) : blankEntry(date);
+  renderEditor();
+}
+function renderEditor() {
+  const d = parseYmd(cur.date), t = today();
+  $('#dateYear').textContent = `${d.getFullYear()}年`;
+  $('#dateTitle').textContent = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+  $('#todayStamp').classList.toggle('hidden', cur.date !== t);
+  $('#nextDay').disabled = cur.date >= t;
+  $('#goToday').classList.toggle('hidden', cur.date === t);
+  renderPicks();
+  for (const [id, key] of [['#fBody', 'body'], ['#fLearned', 'learned'], ['#fNoticed', 'noticed']]) { const ta = $(id); ta.value = cur[key] || ''; grow(ta); }
+  renderTags(); renderPhotos(); refreshTagList();
+  $('#deleteEntry').classList.toggle('hidden', !cur._exists);
+  setStatus(cur._exists && cur.updatedAt ? `最終更新 ${new Date(cur.updatedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '');
+}
+function setStatus(s) { $('#saveStatus').textContent = s; }
+function grow(ta) {
+  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 34;
+  const min = (+ta.dataset.min || 2) * lh;
+  ta.style.height = 'auto';
+  ta.style.height = Math.max(min, Math.ceil(ta.scrollHeight / lh) * lh) + 'px';
+}
+function renderPicks() {
+  $('#moodPick').innerHTML = MOODS.map(m => `<button class="pick${cur.mood === m.v ? ' on' : ''}" data-v="${m.v}" aria-label="${m.l}" title="${m.l}">${m.e}</button>`).join('');
+  $('#weatherPick').innerHTML = WEATHERS.map(w => `<button class="pick${cur.weather === w.v ? ' on' : ''}" data-v="${w.v}" aria-label="${w.l}" title="${w.l}">${w.e}</button>`).join('');
+}
+$('#moodPick').addEventListener('click', e => { const b = e.target.closest('.pick'); if (!b) return; const v = +b.dataset.v; cur.mood = cur.mood === v ? 0 : v; renderPicks(); scheduleSave(); });
+$('#weatherPick').addEventListener('click', e => { const b = e.target.closest('.pick'); if (!b) return; const v = b.dataset.v; cur.weather = cur.weather === v ? '' : v; renderPicks(); scheduleSave(); });
+
+for (const [id, key] of [['#fBody', 'body'], ['#fLearned', 'learned'], ['#fNoticed', 'noticed']]) {
+  $(id).addEventListener('input', e => { cur[key] = e.target.value; grow(e.target); scheduleSave(); });
+}
+window.addEventListener('resize', () => $$('textarea.ruled').forEach(grow));
+
+function scheduleSave() {
+  dirty = true; setStatus('…');
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => saveNow(), 700);
+}
+async function flushSave() { if (dirty) { clearTimeout(saveTimer); await saveNow(); } }
+const isEmptyEntry = e => !e.body.trim() && !e.learned.trim() && !e.noticed.trim() && !e.mood && !e.weather && !e.tags.length && !e.photoIds.length;
+async function saveNow() {
+  if (!cur || !dirty) return;
+  dirty = false;
+  const c = cur;
+  const e = { date: c.date, body: c.body, learned: c.learned, noticed: c.noticed, mood: c.mood, weather: c.weather,
+              tags: [...c.tags], photoIds: [...c.photoIds], createdAt: c.createdAt || Date.now(), updatedAt: Date.now() };
+  try {
+    if (isEmptyEntry(e)) {
+      if (c._exists) await delEntry(e.date);
+      c._exists = false; if (c === cur) setStatus('');
+    } else {
+      await putEntry(e);
+      c.createdAt = e.createdAt; c.updatedAt = e.updatedAt; c._exists = true;
+      if (c === cur) setStatus('保存しました ✓');
+    }
+    if (c === cur) $('#deleteEntry').classList.toggle('hidden', !c._exists);
+  } catch (err) { dirty = true; setStatus('保存に失敗しました'); toast('保存に失敗しました。容量を確認してください'); }
+}
+
+$('#prevDay').addEventListener('click', () => openDate(addDays(curDate, -1)));
+$('#nextDay').addEventListener('click', () => { const n = addDays(curDate, 1); if (n <= today()) openDate(n); });
+$('#goToday').addEventListener('click', () => openDate(today()));
+
+/* タグ */
+function renderTags() {
+  $('#tagChips').innerHTML = cur.tags.map((t, i) => `<span class="chip">#${esc(t)}<button data-i="${i}" aria-label="タグを外す">×</button></span>`).join('');
+}
+$('#tagChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur.tags.splice(+b.dataset.i, 1); renderTags(); scheduleSave(); });
+function addTags(raw) {
+  let added = false;
+  for (let t of raw.split(/[,、，\s]+/)) {
+    t = t.replace(/^[#＃]+/, '').trim().slice(0, 20);
+    if (t && !cur.tags.includes(t)) { cur.tags.push(t); added = true; }
+  }
+  if (added) { renderTags(); scheduleSave(); }
+}
+const tagInput = $('#tagInput');
+tagInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addTags(tagInput.value); tagInput.value = ''; } });
+tagInput.addEventListener('input', e => { if (!e.isComposing && /[,、，]/.test(tagInput.value)) { addTags(tagInput.value); tagInput.value = ''; } });
+tagInput.addEventListener('change', () => { if (tagInput.value.trim()) { addTags(tagInput.value); tagInput.value = ''; } });
+async function refreshTagList() {
+  const set = new Set(); (await allEntries()).forEach(e => (e.tags || []).forEach(t => set.add(t)));
+  $('#tagList').innerHTML = [...set].sort().map(t => `<option value="${esc(t)}">`).join('');
+}
+
+/* 写真 */
+async function renderPhotos() {
+  photoURLs.forEach(u => URL.revokeObjectURL(u)); photoURLs = [];
+  const c = cur, grid = $('#photoGrid'); const parts = [];
+  for (const [i, id] of c.photoIds.entries()) {
+    const rec = await getPhoto(id); if (!rec) continue;
+    const url = URL.createObjectURL(rec.blob); photoURLs.push(url);
+    const r = [-2, 1.5, -1, 2, -1.5, 1][i % 6];
+    parts.push(`<button data-id="${id}" style="--r:${r}deg"><img src="${url}" alt="写真"></button>`);
+  }
+  if (c !== cur) return;
+  grid.innerHTML = parts.join('');
+  $('#addPhotoLabel').classList.toggle('hidden', c.photoIds.length >= MAX_PHOTOS);
+}
+$('#addPhotoLabel').addEventListener('click', () => suppress());
+const photoInput = $('#photoInput');
+photoInput.addEventListener('cancel', release);
+photoInput.addEventListener('change', async () => {
+  const files = [...photoInput.files]; photoInput.value = ''; release();
+  if (!files.length) return;
+  const c = cur; const room = MAX_PHOTOS - c.photoIds.length;
+  if (files.length > room) toast(`写真は1日${MAX_PHOTOS}枚までです`);
+  setStatus('写真を保存中…');
+  for (const f of files.slice(0, room)) {
+    try {
+      const blob = await resizeImage(f);
+      const id = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await putPhoto({ id, blob, date: c.date });
+      c.photoIds.push(id);
+    } catch (e) { toast('写真を読み込めませんでした'); }
+  }
+  if (c === cur) { dirty = true; await saveNow(); renderPhotos(); }
+});
+async function resizeImage(file, max = 1600, q = 0.82) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  }
+  const w0 = src.width, h0 = src.height, s = Math.min(1, max / Math.max(w0, h0));
+  const cv = document.createElement('canvas'); cv.width = Math.round(w0 * s); cv.height = Math.round(h0 * s);
+  cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  if (src.close) src.close();
+  return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', q));
+}
+let viewerId = null;
+$('#photoGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  viewerId = b.dataset.id; $('#viewerImg').src = b.querySelector('img').src; $('#viewer').classList.remove('hidden');
+});
+function closeViewer() { $('#viewer').classList.add('hidden'); $('#viewerImg').removeAttribute('src'); viewerId = null; }
+$('#viewerClose').addEventListener('click', closeViewer);
+$('#viewerDel').addEventListener('click', async () => {
+  if (!viewerId || !confirm('この写真を削除しますか？')) return;
+  const id = viewerId; closeViewer();
+  cur.photoIds = cur.photoIds.filter(x => x !== id);
+  await delPhoto(id); dirty = true; await saveNow(); renderPhotos();
+});
+
+$('#deleteEntry').addEventListener('click', async () => {
+  if (!confirm(`${fmtDate(cur.date)}の日記を削除しますか？\n写真も含めて削除され、元に戻せません。`)) return;
+  clearTimeout(saveTimer); dirty = false;
+  for (const id of cur.photoIds) await delPhoto(id);
+  await delEntry(cur.date);
+  cur = blankEntry(cur.date); renderEditor(); toast('削除しました');
+});
+
+/* ========== カレンダー ========== */
+let calY, calM;
+async function renderCal() {
+  $('#calTitle').textContent = `${calY}年${calM + 1}月`;
+  const now = new Date(); const t = today();
+  $('#nextMonth').disabled = calY > now.getFullYear() || (calY === now.getFullYear() && calM >= now.getMonth());
+  const start = `${calY}-${pad2(calM + 1)}-01`, end = `${calY}-${pad2(calM + 1)}-31`;
+  const list = await tx('entries', 'readonly', s => s.getAll(IDBKeyRange.bound(start, end)));
+  const map = Object.fromEntries(list.map(e => [e.date, e]));
+  const first = new Date(calY, calM, 1).getDay(), days = new Date(calY, calM + 1, 0).getDate();
+  let h = '';
+  for (let i = 0; i < first; i++) h += '<div class="cal-cell blank"></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calY}-${pad2(calM + 1)}-${pad2(d)}`, e = map[ds], wd = (first + d - 1) % 7;
+    const cls = ['cal-cell', wd === 0 ? 'sun' : '', wd === 6 ? 'sat' : '', ds === t ? 'today' : '', ds > t ? 'future' : ''].join(' ');
+    const mk = e ? (e.mood ? `<span class="mk">${MOODS[e.mood - 1].e}</span>` : '<span class="dot"></span>') : '';
+    h += `<button class="${cls}" data-d="${ds}"><span class="dn">${d}</span>${mk}</button>`;
+  }
+  $('#calGrid').innerHTML = h;
+  $('#calStats').textContent = list.length ? `この月は ${list.length}日 書きました` : 'この月の日記はまだありません';
+}
+$('#calGrid').addEventListener('click', async e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  await openDate(b.dataset.d); switchView('v-write');
+});
+$('#prevMonth').addEventListener('click', () => { if (--calM < 0) { calM = 11; calY--; } renderCal(); });
+$('#nextMonth').addEventListener('click', () => { if (++calM > 11) { calM = 0; calY++; } renderCal(); });
+
+/* ========== さがす ========== */
+const activeTags = new Set();
+let searchTimer;
+async function renderSearch() {
+  const all = (await allEntries()).sort((a, b) => b.date.localeCompare(a.date));
+  const counts = {}; all.forEach(e => (e.tags || []).forEach(t => counts[t] = (counts[t] || 0) + 1));
+  for (const t of [...activeTags]) if (!counts[t]) activeTags.delete(t);
+  $('#tagFilter').innerHTML = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b))
+    .map(t => `<button class="chip${activeTags.has(t) ? ' on' : ''}" data-t="${esc(t)}">#${esc(t)} <small>${counts[t]}</small></button>`).join('');
+  $('#tagFilter').style.marginBottom = Object.keys(counts).length ? '8px' : '0';
+  const terms = $('#q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = all.filter(e => {
+    if ([...activeTags].some(t => !(e.tags || []).includes(t))) return false;
+    if (!terms.length) return true;
+    const hay = [e.body, e.learned, e.noticed, ...(e.tags || [])].join('\n').toLowerCase();
+    return terms.every(t => hay.includes(t));
+  });
+  if (!all.length) { $('#results').innerHTML = '<p class="empty">まだ日記がありません</p>'; return; }
+  if (!hits.length) { $('#results').innerHTML = '<p class="empty">見つかりませんでした</p>'; return; }
+  $('#results').innerHTML = hits.slice(0, 300).map(e => {
+    const mood = e.mood ? MOODS[e.mood - 1].e : '', w = (WEATHERS.find(x => x.v === e.weather) || {}).e || '';
+    return `<button class="res" data-d="${e.date}">
+      <div class="res-date">${fmtDate(e.date)} <span class="em">${mood}${w}</span>${e.photoIds && e.photoIds.length ? '<span class="em">📷</span>' : ''}</div>
+      <div class="res-snip">${snippet(e, terms)}</div>
+      ${e.tags && e.tags.length ? `<div class="res-tags">${e.tags.map(t => '#' + esc(t)).join(' ')}</div>` : ''}
+    </button>`;
+  }).join('') + (hits.length > 300 ? `<p class="empty">ほか${hits.length - 300}件</p>` : '');
+}
+function snippet(e, terms) {
+  const fields = [['', e.body], ['学：', e.learned], ['気：', e.noticed]].filter(f => f[1] && f[1].trim());
+  if (!fields.length) return '<span class="muted">（本文なし）</span>';
+  let [pre, text] = fields[0];
+  if (terms.length) { const f = fields.find(f => f[1].toLowerCase().includes(terms[0])); if (f) [pre, text] = f; }
+  let start = 0;
+  if (terms.length) { const i = text.toLowerCase().indexOf(terms[0]); if (i > 30) start = i - 30; }
+  let s = (start ? '…' : '') + text.slice(start, start + 140);
+  let out = esc(pre + s);
+  for (const t of terms) { const re = new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); out = out.replace(re, m => `<mark>${m}</mark>`); }
+  return out;
+}
+$('#q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderSearch, 200); });
+$('#tagFilter').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; activeTags.has(t) ? activeTags.delete(t) : activeTags.add(t); renderSearch(); });
+$('#results').addEventListener('click', async e => { const b = e.target.closest('[data-d]'); if (!b) return; await openDate(b.dataset.d); switchView('v-write'); });
+
+/* ========== 設定 ========== */
+async function renderSettings() {
+  const pk = await getMeta('passkeyId'), sup = pkSupported();
+  $('#pkStatus').textContent = !sup ? 'この環境では使えません（https://のページで使えます）' : pk ? '登録済み' : '未登録';
+  $('#pkBtn').textContent = pk ? '解除' : '登録'; $('#pkBtn').disabled = !sup && !pk;
+  const last = await getMeta('lastBackup');
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  $('#backupInfo').innerHTML = last
+    ? `最終バックアップ：${new Date(last).toLocaleDateString('ja-JP')}${days >= 30 ? `<br><span class="warn">${days}日たっています。書き出しをおすすめします</span>` : ''}`
+    : '<span class="warn">まだ書き出していません</span>';
+  const entries = await allEntries(); const photoCount = await tx('photos', 'readonly', s => s.count());
+  let usage = '';
+  if (navigator.storage && navigator.storage.estimate) { try { const est = await navigator.storage.estimate(); usage = `<br>使用容量：約${(est.usage / 1048576).toFixed(1)} MB`; } catch (e) {} }
+  let persisted = '';
+  if (navigator.storage && navigator.storage.persisted) { try { persisted = (await navigator.storage.persisted()) ? '<br>保存状態：自動削除されない設定です' : ''; } catch (e) {} }
+  const sorted = entries.map(e => e.date).sort();
+  $('#dataInfo').innerHTML = `日記：${entries.length}日分　写真：${photoCount}枚${sorted.length ? `<br>期間：${fmtDate(sorted[0])} 〜 ${fmtDate(sorted[sorted.length - 1])}` : ''}${usage}${persisted}`;
+}
+$('#pkBtn').addEventListener('click', async () => {
+  if (await getMeta('passkeyId')) {
+    if (!confirm('Face IDでの解除をやめますか？\n（iPhoneに残ったパスキーは「設定」→「パスワード」から削除できます）')) return;
+    await delMeta('passkeyId'); toast('Face IDの登録を解除しました');
+  } else if (await registerPasskey()) toast('Face IDを登録しました');
+  renderSettings();
+});
+$('#changePin').addEventListener('click', () => {
+  showLock(); $('#pkUnlock').classList.add('invisible');
+  const cancel = () => { hideLock(); };
+  const step1 = () => pinPad('暗証番号の変更', '現在の暗証番号を入力してください', async p => {
+    if (!(await verifyPin(p))) { padError('番号が違います'); return; }
+    step2();
+  }, cancel);
+  const step2 = () => pinPad('新しい暗証番号', '新しい4桁の番号を入力してください', n1 => {
+    pinPad('もう一度入力', '確認のため、同じ番号を入力してください', async n2 => {
+      if (n1 !== n2) { step2(); padError('一致しませんでした。もう一度入力してください'); return; }
+      await savePin(n1); hideLock(); toast('暗証番号を変更しました');
+    }, cancel);
+  }, cancel);
+  step1();
+});
+$('#lockNowBtn').addEventListener('click', async () => { if (await lockNow()) tryPasskey(); });
+
+/* バックアップ：書き出し */
+function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+let sheetOk = null;
+function openSheet(msg, okLabel, onOk) { $('#sheetMsg').innerHTML = msg; $('#sheetOk').textContent = okLabel; sheetOk = onOk; $('#sheet').classList.remove('hidden'); }
+function closeSheet() { $('#sheet').classList.add('hidden'); sheetOk = null; }
+$('#sheetCancel').addEventListener('click', closeSheet);
+$('#sheetOk').addEventListener('click', () => { const f = sheetOk; closeSheet(); if (f) f(); });
+
+$('#exportBtn').addEventListener('click', async () => {
+  const btn = $('#exportBtn'); btn.disabled = true; btn.textContent = '準備中…';
+  try {
+    await flushSave();
+    const entries = await allEntries(), photos = await allPhotos(), ph = [];
+    for (const p of photos) ph.push({ id: p.id, date: p.date, data: await blobToDataURL(p.blob) });
+    const json = JSON.stringify({ app: 'diary', version: 1, exportedAt: new Date().toISOString(), entries, photos: ph });
+    const name = `diary-backup-${today()}.json`;
+    const file = new File([json], name, { type: 'application/json' });
+    const mb = (file.size / 1048576).toFixed(1);
+    // iPhoneでは「共有」から「"ファイル"に保存」を選ぶ
+    openSheet(`バックアップの準備ができました（${entries.length}日分・約${mb} MB）。<br>次の画面で<b>「"ファイル"に保存」</b>を選んでください。`, '保存する', () => shareFile(file));
+  } catch (e) { toast('書き出しの準備に失敗しました'); }
+  finally { btn.disabled = false; btn.textContent = '書き出す'; }
+});
+async function shareFile(file) {
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      suppress(); await navigator.share({ files: [file], title: '日記のバックアップ' });
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    }
+    await setMeta('lastBackup', Date.now()); toast('書き出しました');
+  } catch (e) { if (e.name !== 'AbortError') toast('書き出せませんでした'); }
+  finally { release(); renderSettings(); }
+}
+
+/* バックアップ：読み込み */
+$('#importLabel').addEventListener('click', () => suppress());
+const importInput = $('#importInput');
+importInput.addEventListener('cancel', release);
+importInput.addEventListener('change', async () => {
+  const f = importInput.files[0]; importInput.value = ''; release(); if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (e) { toast('ファイルを読み込めませんでした'); return; }
+  if (!data || data.app !== 'diary' || !Array.isArray(data.entries)) { toast('この日記アプリのバックアップではありません'); return; }
+  const entries = data.entries.filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+  if (!confirm(`${entries.length}日分の日記を読み込みます。\n同じ日付の日記は、バックアップの内容で上書きされます。よろしいですか？`)) return;
+  try {
+    await flushSave();
+    for (const p of (data.photos || [])) {
+      if (!p || !p.id || typeof p.data !== 'string' || !p.data.startsWith('data:image/')) continue;
+      const blob = await (await fetch(p.data)).blob();
+      await putPhoto({ id: p.id, blob, date: p.date });
+    }
+    for (const e of entries) {
+      const n = Object.assign(blankEntry(e.date), {
+        body: String(e.body || ''), learned: String(e.learned || ''), noticed: String(e.noticed || ''),
+        mood: +e.mood || 0, weather: String(e.weather || ''),
+        tags: Array.isArray(e.tags) ? e.tags.map(String) : [], photoIds: Array.isArray(e.photoIds) ? e.photoIds.map(String) : [],
+        createdAt: +e.createdAt || Date.now(), updatedAt: +e.updatedAt || Date.now()
+      });
+      delete n._exists;
+      const old = await getEntry(n.date);
+      if (old) for (const id of (old.photoIds || [])) if (!n.photoIds.includes(id)) await delPhoto(id);
+      await putEntry(n);
+    }
+    toast(`${entries.length}日分を読み込みました`);
+    await openDate(curDate); renderSettings();
+  } catch (e) { toast('読み込み中にエラーが起きました'); }
+});
+
+/* ========== 画面切り替え ========== */
+function switchView(id) {
+  if (id !== 'v-write') flushSave();
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === id));
+  $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  window.scrollTo(0, 0);
+  if (id === 'v-cal') { const d = parseYmd(curDate); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); }
+  if (id === 'v-search') renderSearch();
+  if (id === 'v-settings') renderSettings();
+  if (id === 'v-write') $$('textarea.ruled').forEach(grow);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) switchView(b.dataset.view); });
+
+async function initApp() {
+  await openDate(today());
+}
+
+/* ========== 起動 ========== */
+(async () => {
+  try { db = await openDB(); }
+  catch (e) { $('#lockMsg').textContent = 'データを開けませんでした。プライベートブラウズでは使えません。'; return; }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (await getMeta('pin')) { if (await startUnlock()) tryPasskey(); }
+  else startSetup();
+})();
+</script>
+</body>
+</html>
