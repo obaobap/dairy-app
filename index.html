@@ -146,9 +146,16 @@ body:not(.locked) #lock{display:none}
 body.still .dog-svg *,body.still .dog-pos{animation:none!important}
 @media (prefers-reduced-motion:reduce){.dog-svg *,.dog-pos{animation:none!important}}
 
+/* テーマカラーの選択肢 */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 0}
+.theme-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:16px;border:2px solid var(--line);font-size:12px}
+.theme-btn.on{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.theme-btn i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 4px rgba(255,255,255,.7)}
 /* ========== 書く ========== */
 .date-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 4px}
-.date-wrap{text-align:center;flex:1}
+.date-wrap{text-align:center;flex:1;position:relative}
+.date-head h1::after{content:" ▾";font-size:14px;color:var(--ink2)}
+.date-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;margin:0;-webkit-appearance:none;appearance:none;cursor:pointer;z-index:1}
 .date-year{font-size:13px;color:var(--ink2);letter-spacing:.15em;display:flex;justify-content:center;align-items:center;gap:8px;min-height:22px}
 .stamp{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:2px 9px;letter-spacing:.1em;font-weight:700}
 .date-head h1{margin:2px 0 0;font-size:23px;font-weight:700;letter-spacing:.04em}
@@ -164,10 +171,18 @@ textarea.ruled{display:block;width:100%;border:0;outline:0;resize:none;backgroun
   background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2em - 1.5px),var(--line) calc(2em - 1.5px),var(--line) 2em);
   background-attachment:local;overflow:hidden}
 textarea::placeholder{color:var(--ink2);opacity:.6}
+.title-input{width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;padding:6px 2px 10px;font-size:20px;font-weight:700;outline:0;border-radius:0;color:var(--ink);margin-bottom:4px}
+.title-input:focus{border-bottom-color:var(--accent)}
+.title-input::placeholder{color:var(--ink2);opacity:.55;font-weight:400}
+.res-title{font-weight:700;font-size:15px;margin-top:4px}
 .row-picks{display:flex;flex-wrap:wrap;column-gap:20px}
 .row-picks .label{margin-top:6px}
 .picks{display:flex;gap:2px}
 .pick{width:42px;height:42px;border-radius:50%;font-size:22px;display:grid;place-items:center;filter:grayscale(1);opacity:.4;transition:.15s;font-family:system-ui,sans-serif}
+.mface{display:block}
+.pick .mface,.cal-cell .mk .mface{margin:auto}
+.res-date .em .mface,.wx .mface,.m-meta .mface{display:inline-block;vertical-align:middle}
+.stat b .mface{margin:0 auto}
 .pick.on{filter:none;opacity:1;background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent) inset;transform:scale(1.06)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:14px;padding:5px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;gap:4px}
@@ -205,7 +220,7 @@ textarea::placeholder{color:var(--ink2);opacity:.6}
 .cal-cell.ph{background-size:cover;background-position:center;border-radius:10px;border-top-color:transparent;margin:1px;padding:0;box-shadow:var(--shadow);overflow:hidden}
 .cal-cell.ph .dn{position:absolute;top:3px;left:3px;width:auto;height:auto;min-width:20px;padding:1px 5px;font-size:12px;line-height:1.4;border-radius:9px;background:rgba(0,0,0,.45);color:#fff!important;font-weight:700}
 .cal-cell.ph.today .dn{background:var(--accent)}
-.cal-cell.ph .mk{position:absolute;right:3px;bottom:3px;font-size:14px;background:rgba(255,255,255,.9);border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+.cal-cell.ph .mk{position:absolute;right:2px;bottom:2px;background:rgba(255,255,255,.85);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
 .cal-cell.ph .dot{display:none}
 /* 月の一覧 */
 .month-list{max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;margin:0 -6px}
@@ -363,12 +378,14 @@ details.adv summary{color:var(--ink2);font-size:13px}
       <div class="date-wrap">
         <div class="date-year"><span id="dateYear"></span><span id="todayStamp" class="stamp hidden">今日</span></div>
         <h1 id="dateTitle"></h1>
+        <input type="date" id="datePick" class="date-pick" aria-label="日付をえらぶ">
       </div>
       <button class="nav-btn" id="nextDay" aria-label="次の日">›</button>
     </header>
     <div id="dogStage" class="stage"></div>
     <button id="goToday" class="link-btn hidden">今日の日記へ</button>
     <div class="page">
+      <input id="fTitle" class="title-input" placeholder="題名（なくてもOK）" maxlength="60" enterkeyhint="next" autocomplete="off">
       <div class="row-picks">
         <div><div class="label">気分</div><div id="moodPick" class="picks"></div></div>
         <div><div class="label">天気</div><div id="weatherPick" class="picks"></div></div>
@@ -435,6 +452,8 @@ details.adv summary{color:var(--ink2);font-size:13px}
   <!-- 設定 -->
   <section id="v-settings" class="view">
     <header class="simple-head"><h1>設定</h1></header>
+    <h2>テーマカラー</h2>
+    <div class="card"><div id="themeList" class="themes"></div></div>
     <h2>キャラクター</h2>
     <div class="card">
       <div class="set-row"><div>名前</div><input id="dogName" class="set-input" maxlength="10" placeholder="モフ"></div>
@@ -523,12 +542,71 @@ const WEATHERS = [
   { v: 'snowy', e: '❄️', l: '雪' }, { v: 'stormy', e: '🌀', l: '荒れ' }
 ];
 const MAX_PHOTOS = 6;
+// 気分の顔：サモエドの表情（1:つらい〜5:とてもよい）
+function moodFace(v, size = 30) {
+  const O = '#c6d4e3', D = '#2f3440', P = '#f5a9b8';
+  const sh = ['<path d="M8.5 15L7 4l9 6.5z"/>', '<path d="M31.5 15L33 4l-9 6.5z"/>', '<circle cx="20" cy="22" r="13.5"/>', '<circle cx="8.5" cy="25" r="5"/>', '<circle cx="31.5" cy="25" r="5"/>', '<circle cx="20" cy="10.5" r="5"/>', '<circle cx="14" cy="11.5" r="4"/>', '<circle cx="26" cy="11.5" r="4"/>'];
+  const fur = sh.map(x => x.replace('/>', ` fill="${O}" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>`)).join('') + sh.map(x => x.replace('/>', ' fill="#fff"/>')).join('');
+  const ear = `<path d="M10 13.5L9 7l5 4z" fill="${P}" opacity=".7"/><path d="M30 13.5L31 7l-5 4z" fill="${P}" opacity=".7"/>`;
+  const dot = `<circle cx="15" cy="21.5" r="1.9" fill="${D}"/><circle cx="25" cy="21.5" r="1.9" fill="${D}"/>`;
+  const blush = `<circle cx="11.5" cy="26" r="2.2" fill="${P}" opacity=".6"/><circle cx="28.5" cy="26" r="2.2" fill="${P}" opacity=".6"/>`;
+  const nose = `<ellipse cx="20" cy="25.6" rx="1.8" ry="1.3" fill="${D}"/>`;
+  const st = `stroke="${D}" stroke-width="1.3" fill="none" stroke-linecap="round"`;
+  const face = {
+    1: `<path d="M12.5 21q2.5 2.2 5 0M22.5 21q2.5 2.2 5 0" ${st}/><path d="M12 17.5l4 1.3M28 17.5l-4 1.3" ${st}/><path d="M12.6 23.5q-1.2 2.4 0 3.3q1.2-.9 0-3.3z" fill="#7fb5e6"/><path d="M17.5 31q2.5-2.6 5 0" ${st}/>`,
+    2: `${dot}<path d="M12.5 17.8l4 1M27.5 17.8l-4 1" ${st}/><path d="M17.2 30.2q1.4-1.2 2.8 0q1.4 1.2 2.8 0" ${st}/>`,
+    3: `${dot}<path d="M18 29.6h4" ${st}/>`,
+    4: `${dot}<circle cx="15.6" cy="20.8" r=".6" fill="#fff"/><circle cx="25.6" cy="20.8" r=".6" fill="#fff"/>${blush}<path d="M16.6 28q1.7 2.4 3.4 0q1.7 2.4 3.4 0" ${st}/>`,
+    5: `<path d="M12.5 22.5q2.5-3.2 5 0M22.5 22.5q2.5-3.2 5 0" ${st}/>${blush}<path d="M16.8 28h6.4q-.4 4.6-3.2 4.6t-3.2-4.6z" fill="#7a3444"/><path d="M18.3 31.2q1.7 2.2 3.4 0z" fill="#f08497"/>`
+  }[v] || '';
+  return `<svg class="mface" viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true">${fur}${ear}${face}${v === 5 || v === 1 ? '' : ''}${nose}</svg>`;
+}
 
 let toastTimer;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
+
+/* ========== テーマカラー ========== */
+const THEMES = {
+  sora:     { name: '空色',     c: '#4f97d6' },
+  sakura:   { name: 'さくら',   c: '#e07a9a',
+    light: { paper: '#fdf3f6', 'paper-d': '#f8e6ec', line: '#f1dbe3', accent: '#e07a9a', 'accent-soft': '#fbe4ec', blue: '#e07a9a', sky1: '#ffe3ec', sky2: '#fff5f8' },
+    dark:  { paper: '#201a1e', 'paper-d': '#1a1518', card: '#2d2429', line: '#4a3a42', accent: '#f4a3bd', 'accent-soft': '#4a2c3a', blue: '#f4a3bd', sky1: '#2e1f2b', sky2: '#4a3044', ground: '#5a3f52' } },
+  wakaba:   { name: 'わかば',   c: '#5aa86b',
+    light: { paper: '#f1f8f2', 'paper-d': '#e4f0e6', line: '#d8eadc', accent: '#5aa86b', 'accent-soft': '#e1f3e5', blue: '#4f97d6', sky1: '#dff3e2', sky2: '#f4fbf5' },
+    dark:  { paper: '#172019', 'paper-d': '#121a14', card: '#212d24', line: '#33483a', accent: '#8fd19e', 'accent-soft': '#26402d', sky1: '#1b2e22', sky2: '#2b4434', ground: '#3b5544' } },
+  lavender: { name: 'ラベンダー', c: '#8a78d6',
+    light: { paper: '#f4f2fc', 'paper-d': '#e9e5f7', line: '#e0dbf3', accent: '#8a78d6', 'accent-soft': '#ece8fb', blue: '#8a78d6', sky1: '#e6e1fb', sky2: '#f6f4ff' },
+    dark:  { paper: '#1b1a26', 'paper-d': '#16151f', card: '#262436', line: '#3a3654', accent: '#b7a9f2', 'accent-soft': '#352f55', blue: '#b7a9f2', sky1: '#221f3a', sky2: '#35305a', ground: '#454070' } },
+  mikan:    { name: 'みかん',   c: '#e8893a',
+    light: { paper: '#fdf5ec', 'paper-d': '#f8eadb', line: '#f2e0cc', accent: '#e8893a', 'accent-soft': '#fdebd9', blue: '#4f97d6', sky1: '#ffe9d2', sky2: '#fff7ee' },
+    dark:  { paper: '#201a15', 'paper-d': '#1a1511', card: '#2d251e', line: '#4a3b2d', accent: '#f5b073', 'accent-soft': '#4a3420', sky1: '#2e2318', sky2: '#4a3826', ground: '#5a4632' } },
+  sumi:     { name: 'モノトーン', c: '#5b6573',
+    light: { paper: '#f3f4f6', 'paper-d': '#e8eaee', line: '#dfe2e7', accent: '#5b6573', 'accent-soft': '#e7eaee', blue: '#5b6573', sky1: '#e6e9ee', sky2: '#f7f8fa' },
+    dark:  { paper: '#17191d', 'paper-d': '#131518', card: '#22262c', line: '#363b44', accent: '#c3cad4', 'accent-soft': '#333a45', blue: '#c3cad4', sky1: '#1d2127', sky2: '#2c323b', ground: '#3b424d' } }
+};
+const THEME_KEYS = ['paper', 'paper-d', 'card', 'line', 'accent', 'accent-soft', 'blue', 'sky1', 'sky2', 'ground'];
+const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(key) {
+  const th = THEMES[key] || THEMES.sora, vars = (darkMQ.matches ? th.dark : th.light) || {};
+  const st = document.documentElement.style;
+  THEME_KEYS.forEach(k => vars[k] ? st.setProperty('--' + k, vars[k]) : st.removeProperty('--' + k));
+  const meta = document.querySelector('meta[name="theme-color"]:not([media])') || Object.assign(document.head.appendChild(document.createElement('meta')), { name: 'theme-color' });
+  meta.content = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+}
+let themeKey = localStorage.getItem('theme') || 'sora';
+applyTheme(themeKey);
+darkMQ.addEventListener && darkMQ.addEventListener('change', () => applyTheme(themeKey));
+function renderThemes() {
+  $('#themeList').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button class="theme-btn${k === themeKey ? ' on' : ''}" data-k="${k}"><i style="background:${t.c}"></i>${t.name}</button>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.theme-btn'); if (!b) return;
+  themeKey = b.dataset.k; localStorage.setItem('theme', themeKey); applyTheme(themeKey); renderThemes();
+  if (mainDog) dogReact('happy');
+});
 
 /* ========== IndexedDB ========== */
 let db;
@@ -613,7 +691,7 @@ const LINES = {
   stretch: ['のび〜', 'ぐーっ'], ball: ['あそぼ！', 'ボールだ！'], write: ['にっき、にっき…', 'なに書こうかな'],
   yawn: ['ふぁ〜', 'ねむい…'], look: ['…？', 'なにかいる？'], happy: ['わん！', 'うれしい！']
 };
-function createDog(el, { bubble = true } = {}) {
+function createDog(el, { bubble = false } = {}) {
   el.innerHTML = `<div class="dog-wrap" data-act="idle"><div class="dog-pos">${dogSVG()}</div></div>${bubble ? '<div class="bubble"></div>' : ''}`;
   const wrap = el.querySelector('.dog-wrap'), bub = el.querySelector('.bubble');
   let bt;
@@ -838,7 +916,7 @@ window.addEventListener('pagehide', () => { flushSave().catch(() => {}); });
 
 /* ========== 書く（編集画面） ========== */
 let curDate = today(), cur = null, dirty = false, saveTimer = null, photoURLs = [];
-const blankEntry = date => ({ date, body: '', learned: '', noticed: '', mood: 0, weather: '', tags: [], photoIds: [], _exists: false });
+const blankEntry = date => ({ date, title: '', body: '', learned: '', noticed: '', mood: 0, weather: '', tags: [], photoIds: [], _exists: false });
 
 async function openDate(date) {
   await flushSave();
@@ -854,7 +932,9 @@ function renderEditor() {
   $('#todayStamp').classList.toggle('hidden', cur.date !== t);
   $('#nextDay').disabled = cur.date >= t;
   $('#goToday').classList.toggle('hidden', cur.date === t);
+  $('#datePick').value = cur.date; $('#datePick').max = t;
   renderPicks();
+  $('#fTitle').value = cur.title || '';
   for (const [id, key] of [['#fBody', 'body'], ['#fLearned', 'learned'], ['#fNoticed', 'noticed']]) { const ta = $(id); ta.value = cur[key] || ''; grow(ta); }
   renderTags(); renderPhotos(); refreshTagList();
   $('#deleteEntry').classList.toggle('hidden', !cur._exists);
@@ -868,7 +948,7 @@ function grow(ta) {
   ta.style.height = Math.max(min, Math.ceil(ta.scrollHeight / lh) * lh) + 'px';
 }
 function renderPicks() {
-  $('#moodPick').innerHTML = MOODS.map(m => `<button class="pick${cur.mood === m.v ? ' on' : ''}" data-v="${m.v}" aria-label="${m.l}" title="${m.l}">${m.e}</button>`).join('');
+  $('#moodPick').innerHTML = MOODS.map(m => `<button class="pick${cur.mood === m.v ? ' on' : ''}" data-v="${m.v}" aria-label="${m.l}" title="${m.l}">${moodFace(m.v, 34)}</button>`).join('');
   $('#weatherPick').innerHTML = WEATHERS.map(w => `<button class="pick${cur.weather === w.v ? ' on' : ''}" data-v="${w.v}" aria-label="${w.l}" title="${w.l}">${w.e}</button>`).join('');
 }
 $('#moodPick').addEventListener('click', e => {
@@ -881,6 +961,8 @@ $('#weatherPick').addEventListener('click', e => { const b = e.target.closest('.
 for (const [id, key] of [['#fBody', 'body'], ['#fLearned', 'learned'], ['#fNoticed', 'noticed']]) {
   $(id).addEventListener('input', e => { cur[key] = e.target.value; grow(e.target); scheduleSave(); });
 }
+$('#fTitle').addEventListener('input', e => { cur.title = e.target.value; scheduleSave(); });
+$('#fTitle').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#fBody').focus(); } });
 window.addEventListener('resize', () => $$('textarea.ruled').forEach(grow));
 
 function scheduleSave() {
@@ -888,12 +970,12 @@ function scheduleSave() {
   clearTimeout(saveTimer); saveTimer = setTimeout(() => saveNow(), 700);
 }
 async function flushSave() { if (dirty) { clearTimeout(saveTimer); await saveNow(); } }
-const isEmptyEntry = e => !e.body.trim() && !e.learned.trim() && !e.noticed.trim() && !e.mood && !e.weather && !e.tags.length && !e.photoIds.length;
+const isEmptyEntry = e => !(e.title || '').trim() && !e.body.trim() && !e.learned.trim() && !e.noticed.trim() && !e.mood && !e.weather && !e.tags.length && !e.photoIds.length;
 async function saveNow() {
   if (!cur || !dirty) return;
   dirty = false;
   const c = cur;
-  const e = { date: c.date, body: c.body, learned: c.learned, noticed: c.noticed, mood: c.mood, weather: c.weather,
+  const e = { date: c.date, title: c.title || '', body: c.body, learned: c.learned, noticed: c.noticed, mood: c.mood, weather: c.weather,
               tags: [...c.tags], photoIds: [...c.photoIds], createdAt: c.createdAt || Date.now(), updatedAt: Date.now() };
   try {
     if (isEmptyEntry(e)) {
@@ -911,6 +993,15 @@ async function saveNow() {
 $('#prevDay').addEventListener('click', () => openDate(addDays(curDate, -1)));
 $('#nextDay').addEventListener('click', () => { const n = addDays(curDate, 1); if (n <= today()) openDate(n); });
 $('#goToday').addEventListener('click', () => openDate(today()));
+// 日付をタップ → 年・月・日を選ぶ
+const datePick = $('#datePick');
+datePick.addEventListener('click', () => { try { if (datePick.showPicker) datePick.showPicker(); } catch (e) {} });
+datePick.addEventListener('change', () => {
+  const v = datePick.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { datePick.value = curDate; return; }
+  if (v > today()) { toast('未来の日付は選べません'); datePick.value = curDate; return; }
+  if (v !== curDate) openDate(v);
+});
 
 /* タグ */
 function renderTags() {
@@ -1026,7 +1117,7 @@ async function renderCal() {
   for (let d = 1; d <= days; d++) {
     const ds = `${calY}-${pad2(calM + 1)}-${pad2(d)}`, e = map[ds], wd = (first + d - 1) % 7;
     const cls = ['cal-cell', wd === 0 ? 'sun' : '', wd === 6 ? 'sat' : '', ds === t ? 'today' : '', ds > t ? 'future' : '', bg[ds] ? 'ph' : ''].join(' ');
-    const mk = e ? (e.mood ? `<span class="mk">${MOODS[e.mood - 1].e}</span>` : '<span class="dot"></span>') : '';
+    const mk = e ? (e.mood ? `<span class="mk">${moodFace(e.mood, bg[ds] ? 20 : 26)}</span>` : '<span class="dot"></span>') : '';
     const style = bg[ds] ? ` style="background-image:url('${bg[ds]}')"` : '';
     h += `<button class="${cls}" data-d="${ds}"${style}><span class="dn">${d}</span>${mk}</button>`;
   }
@@ -1067,7 +1158,7 @@ async function openMonthSheet() {
   for (let i = now.getFullYear() * 12 + now.getMonth(); i >= y0 * 12 + m0; i--) {
     const y = Math.floor(i / 12), m = i % 12, k = `${y}-${pad2(m + 1)}`, s = stat[k];
     if (y !== lastY) { h += `<div class="m-year">${y}年</div>`; lastY = y; }
-    const avg = s && s.mn ? MOODS[Math.round(s.ms / s.mn) - 1].e : '';
+    const avg = s && s.mn ? moodFace(Math.round(s.ms / s.mn), 22) : '';
     const on = y === calY && m === calM ? ' on' : '';
     h += `<button class="m-item${on}" data-y="${y}" data-m="${m}"><span>${m + 1}月</span><span class="m-meta">${s ? `${s.n}日 ${avg}` : '—'}</span></button>`;
   }
@@ -1100,10 +1191,10 @@ async function renderAI() {
   const wx = {}; list.forEach(e => { if (e.weather && e.mood) { const w = wx[e.weather] || (wx[e.weather] = { s: 0, n: 0 }); w.s += e.mood; w.n++; } });
   let h = `<div class="stat-row">
     <div class="stat"><b>${list.length}</b><span>書いた日 / ${aiDays}日</span></div>
-    <div class="stat"><b>${avg ? MOODS[Math.round(avg) - 1].e : '—'}</b><span>平均の気分${avg ? `（${avg.toFixed(1)}）` : ''}</span></div>
+    <div class="stat"><b>${avg ? moodFace(Math.round(avg), 32) : '—'}</b><span>平均の気分${avg ? `（${avg.toFixed(1)}）` : ''}</span></div>
   </div>`;
   if (moods.length >= 2) h += `<div class="mini-title">気分の流れ</div>${sparkline(moods, aiDays)}`;
-  if (Object.keys(wx).length) h += `<div class="mini-title">天気と気分</div><div class="wx">${WEATHERS.filter(w => wx[w.v]).map(w => `<span>${w.e} → ${MOODS[Math.round(wx[w.v].s / wx[w.v].n) - 1].e} ×${wx[w.v].n}</span>`).join('')}</div>`;
+  if (Object.keys(wx).length) h += `<div class="mini-title">天気と気分</div><div class="wx">${WEATHERS.filter(w => wx[w.v]).map(w => `<span>${w.e} → ${moodFace(Math.round(wx[w.v].s / wx[w.v].n), 20)} ×${wx[w.v].n}</span>`).join('')}</div>`;
   if (topTags.length) h += `<div class="mini-title">よく使ったタグ</div><div class="chips">${topTags.map(([t, n]) => `<span class="chip">#${esc(t)} ${n}</span>`).join('')}</div>`;
   if (!list.length) h += '<p class="muted small center" style="margin:4px 0 8px">この期間の日記はまだありません</p>';
   $('#aiStats').innerHTML = h;
@@ -1127,6 +1218,7 @@ $('#aiPeriod').addEventListener('click', e => { const b = e.target.closest('[dat
 function entriesToText(list) {
   return list.map(e => [
     `## ${fmtDate(e.date)}`,
+    e.title && e.title.trim() ? `題名: ${e.title.trim()}` : '',
     e.mood ? `気分: ${MOODS[e.mood - 1].l}（${e.mood}/5）` : '',
     e.weather ? `天気: ${(WEATHERS.find(w => w.v === e.weather) || {}).l || ''}` : '',
     e.tags && e.tags.length ? `タグ: ${e.tags.join('、')}` : '',
@@ -1200,7 +1292,7 @@ $('#aiHistory').addEventListener('click', async e => {
 async function runAI(question) {
   if (aiBusy) return;
   if (!(await getMeta('dsKey'))) { toast('設定でAPIキーを登録してください'); switchView('v-settings'); return; }
-  const list = periodEntries(await allEntries(), aiDays).filter(e => e.body || e.learned || e.noticed || e.mood);
+  const list = periodEntries(await allEntries(), aiDays).filter(e => e.title || e.body || e.learned || e.noticed || e.mood);
   if (!list.length) { toast('この期間の日記がありません'); return; }
   openSheet(`直近${aiDays}日のうち <b>${list.length}日分</b> の日記（本文・学び・気づき・気分・天気・タグ）をDeepSeekに送信して${question ? '質問に答えてもらいます' : '分析します'}。<br>写真は送信しません。`, '送信する', () => doAI(list, question));
 }
@@ -1246,23 +1338,29 @@ async function renderSearch() {
   const hits = all.filter(e => {
     if ([...activeTags].some(t => !(e.tags || []).includes(t))) return false;
     if (!terms.length) return true;
-    const hay = [e.body, e.learned, e.noticed, ...(e.tags || [])].join('\n').toLowerCase();
+    const hay = [e.title || '', e.body, e.learned, e.noticed, ...(e.tags || [])].join('\n').toLowerCase();
     return terms.every(t => hay.includes(t));
   });
   if (!all.length) { $('#results').innerHTML = '<p class="empty">まだ日記がありません</p>'; return; }
   if (!hits.length) { $('#results').innerHTML = '<p class="empty">見つかりませんでした</p>'; return; }
   $('#results').innerHTML = hits.slice(0, 300).map(e => {
-    const mood = e.mood ? MOODS[e.mood - 1].e : '', w = (WEATHERS.find(x => x.v === e.weather) || {}).e || '';
+    const mood = e.mood ? moodFace(e.mood, 22) : '', w = (WEATHERS.find(x => x.v === e.weather) || {}).e || '';
     return `<button class="res" data-d="${e.date}">
       <div class="res-date">${fmtDate(e.date)} <span class="em">${mood}${w}</span>${e.photoIds && e.photoIds.length ? '<span class="em">📷</span>' : ''}</div>
+      ${e.title ? `<div class="res-title">${hl(e.title, terms)}</div>` : ''}
       <div class="res-snip">${snippet(e, terms)}</div>
       ${e.tags && e.tags.length ? `<div class="res-tags">${e.tags.map(t => '#' + esc(t)).join(' ')}</div>` : ''}
     </button>`;
   }).join('') + (hits.length > 300 ? `<p class="empty">ほか${hits.length - 300}件</p>` : '');
 }
+function hl(text, terms) {
+  let out = esc(text);
+  for (const t of terms) { const re = new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); out = out.replace(re, m => `<mark>${m}</mark>`); }
+  return out;
+}
 function snippet(e, terms) {
   const fields = [['', e.body], ['学：', e.learned], ['気：', e.noticed]].filter(f => f[1] && f[1].trim());
-  if (!fields.length) return '<span class="muted">（本文なし）</span>';
+  if (!fields.length) return e.title ? '' : '<span class="muted">（本文なし）</span>';
   let [pre, text] = fields[0];
   if (terms.length) { const f = fields.find(f => f[1].toLowerCase().includes(terms[0])); if (f) [pre, text] = f; }
   let start = 0;
@@ -1278,6 +1376,7 @@ $('#results').addEventListener('click', async e => { const b = e.target.closest(
 
 /* ========== 設定 ========== */
 async function renderSettings() {
+  renderThemes();
   $('#dogName').value = dogName;
   $('#dogMotion').checked = !document.body.classList.contains('still');
   const k = await getMeta('dsKey');
@@ -1401,7 +1500,7 @@ importInput.addEventListener('change', async () => {
     }
     for (const e of entries) {
       const n = Object.assign(blankEntry(e.date), {
-        body: String(e.body || ''), learned: String(e.learned || ''), noticed: String(e.noticed || ''),
+        title: String(e.title || ''), body: String(e.body || ''), learned: String(e.learned || ''), noticed: String(e.noticed || ''),
         mood: +e.mood || 0, weather: String(e.weather || ''),
         tags: Array.isArray(e.tags) ? e.tags.map(String) : [], photoIds: Array.isArray(e.photoIds) ? e.photoIds.map(String) : [],
         createdAt: +e.createdAt || Date.now(), updatedAt: +e.updatedAt || Date.now()
