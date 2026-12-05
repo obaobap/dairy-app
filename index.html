@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f5efe0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1f1c18" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,6 +26,8 @@
   --shadow:0 2px 10px rgba(0,0,0,.3);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* ダブルタップで拡大されないようにする */
+html,body,button,label,input,textarea,a{touch-action:manipulation}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font)}
 body{min-height:100vh;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -282,6 +284,9 @@ h2{font-size:14px;color:var(--accent);letter-spacing:.15em;margin:22px 4px 8px;f
 <script>
 'use strict';
 /* ========== 基本ユーティリティ ========== */
+// ピンチ操作での拡大を止める（ダブルタップ拡大はCSSの touch-action で止めている）
+document.addEventListener('gesturestart', e => e.preventDefault());
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const pad2 = n => String(n).padStart(2, '0');
