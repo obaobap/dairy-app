@@ -629,16 +629,19 @@ function openDB() {
     r.onerror = () => rej(r.error);
   });
 }
+let reopening = null;
 async function tx(store, mode, fn) {
   try { return await tx1(store, mode, fn); }
-  catch (e) { // iPhoneで長くバックグラウンドにすると接続が切れることがあるので、開き直して1回だけ再試行
-    try { db.close(); } catch (_) {}
-    db = await openDB(); return await tx1(store, mode, fn);
+  catch (e) {
+    // iPhoneで長くバックグラウンドにすると接続が切れることがある。そのときだけ開き直して1回再試行する
+    if (!e || !['InvalidStateError', 'UnknownError'].includes(e.name)) throw e;
+    if (!reopening) reopening = (async () => { try { db.close(); } catch (_) {} db = await openDB(); })().finally(() => { reopening = null; });
+    await reopening; return await tx1(store, mode, fn);
   }
 }
 function tx1(store, mode, fn) {
   return new Promise((res, rej) => {
-    const t = db.transaction(store, mode);
+    let t; try { t = db.transaction(store, mode); } catch (e) { rej(e); return; }
     let result; const r = fn(t.objectStore(store));
     if (r) r.onsuccess = () => { result = r.result; };
     t.oncomplete = () => res(result);
@@ -1079,10 +1082,17 @@ photoInput.addEventListener('change', async () => {
     } catch (e) { toast('写真を読み込めませんでした'); }
   }
   if (c === cur) { dirty = true; await saveNow(); renderPhotos(); dogReact('happy', 'いい写真！'); }
-  else { // 保存中に別の日へ移動した場合も、写真を元の日の日記に記録する
-    const old = (await getEntry(c.date)) || {};
-    const e = { ...blankEntry(c.date), ...old, ...c, photoIds: [...c.photoIds], createdAt: old.createdAt || Date.now(), updatedAt: Date.now() };
-    delete e._exists; await putEntry(e);
+  else { // 保存中に別の日へ移動した場合も、写真だけを元の日の日記に足す（文章は保存済みの最新のものを使う）
+    if (cur && cur.date === c.date) { // すでにその日に戻ってきている
+      cur.photoIds = [...new Set([...cur.photoIds, ...c.photoIds])].slice(0, MAX_PHOTOS);
+      dirty = true; await saveNow(); renderPhotos();
+    } else {
+      const old = await getEntry(c.date);
+      const e = old ? { ...old } : { ...blankEntry(c.date), createdAt: Date.now() };
+      delete e._exists;
+      e.photoIds = [...new Set([...(old ? old.photoIds || [] : []), ...c.photoIds])].slice(0, MAX_PHOTOS);
+      e.updatedAt = Date.now(); await putEntry(e);
+    }
   }
 });
 async function resizeImage(file, max = 1600, q = 0.82) {
@@ -1388,7 +1398,7 @@ async function renderSearch() {
 }
 function hl(text, terms) {
   if (!terms.length) return esc(text);
-  const re = new RegExp(terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+  const re = new RegExp([...terms].sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
   let out = '', last = 0;
   for (const m of text.matchAll(re)) { if (!m[0]) continue; out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`; last = m.index + m[0].length; }
   return out + esc(text.slice(last));
@@ -1515,7 +1525,7 @@ async function shareFile(file) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
     }
-    await setMeta('lastBackup', Date.now()); toast('書き出しました');
+    await setMeta('lastBackup', Date.now()); toast('書き出しました'); $('#backupNudge').classList.add('hidden');
   } catch (e) { if (e.name !== 'AbortError') toast('書き出せませんでした'); }
   finally { release(); renderSettings(); }
 }

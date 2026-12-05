@@ -108,6 +108,16 @@ def main():
         page.click("#goToday"); page.wait_for_timeout(800)
         check("移動しても写真が元の日に残る", page.locator("#photoGrid img").count() == 2, str(page.locator("#photoGrid img").count()))
 
+        print("3c. 写真の保存中に別の日へ行き、すぐ戻って書く")
+        page.evaluate("""() => { window.__orig = resizeImage; resizeImage = f => new Promise(r => setTimeout(() => window.__orig(f).then(r), 1500)); }""")
+        page.set_input_files("#photoInput", files=[{"name": "c.png", "mimeType": "image/png", "buffer": PNG}])
+        page.click("#prevDay"); page.wait_for_timeout(200); page.click("#goToday"); page.wait_for_timeout(200)
+        page.fill("#fNoticed", "戻ってから書いた文"); page.wait_for_timeout(2500)
+        page.evaluate("() => { resizeImage = window.__orig; }")
+        page.click("#prevDay"); page.wait_for_timeout(300); page.click("#goToday"); page.wait_for_timeout(800)
+        check("戻ってから書いた文が残る", page.input_value("#fNoticed") == "戻ってから書いた文", page.input_value("#fNoticed"))
+        check("写真も3枚とも残る", page.locator("#photoGrid img").count() == 3, str(page.locator("#photoGrid img").count()))
+
         print("4. 前の日も書く")
         page.click("#prevDay"); page.wait_for_timeout(300)
         check("前日は空", page.input_value("#fBody") == "")
@@ -138,6 +148,8 @@ def main():
 
         page.fill("#q", "散歩の"); page.wait_for_timeout(500)
         check("題名でも検索できる", page.locator("#results .res-title mark").count() == 1)
+        page.fill("#q", "晴 晴れて"); page.wait_for_timeout(500)
+        check("長い語を優先して色付け", "<mark>晴れて</mark>" in page.inner_html("#results .res-snip"))
         page.fill("#q", ""); page.wait_for_timeout(300)
 
         print("6b. AI分析（DeepSeekは偽の応答に差し替え）")
@@ -171,7 +183,7 @@ def main():
             page.click("#sheetOk")
         path = dl.value.path(); data = json.loads(Path(path).read_text())
         check("書き出しに2日分", len(data["entries"]) == 2)
-        check("書き出しに写真", len(data["photos"]) == 2)
+        check("書き出しに写真", len(data["photos"]) == 3)
 
         print("8. 読み込み（変な値を含むバックアップ）")
         bad = json.loads(json.dumps(data))
