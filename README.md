@@ -38,3 +38,9 @@
 ## 注意
 - URLを変える（リポジトリ名を変えるなど）と、それまでの日記とFace IDの登録は新しいURLに引き継がれません。変える前に必ず書き出してください。
 - ロックは「他の人がiPhoneを触ったときに中身を見られないようにする」ためのものです。データ自体は暗号化していません。
+
+## 5. 動作テスト（PCで、修正したとき）
+1. Python を入れたPCで `pip install playwright` と `python -m playwright install chromium` を一度だけ実行します。
+2. このフォルダで `python tests/e2e.py` を実行すると、iPhone 13 相当の画面で「初回設定 → 書く → 再起動 → カレンダー → 検索 → 書き出し/読み込み → ロック → 日付またぎ」を自動で確認します。
+3. 画面のスクリーンショットは `tests/shots/` に保存されます。
+- Claude Code で作業するときは、`CLAUDE.md` と `.claude/agents/` のエージェント（qa-tester / code-reviewer / ux-reviewer）が自動で読み込まれます。
