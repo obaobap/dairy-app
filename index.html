@@ -1234,7 +1234,7 @@ const sysPrompt = () => `あなたは日記アプリのマスコット、白い�
 ・病名などの診断やレッテル貼りはしない
 ・強い落ち込みや危険を感じる記述があれば、信頼できる人や専門家に相談することをやさしく勧める
 ・見出しは「### 」、箇条書きは「- 」を使い、全体で600〜900字程度にまとめる`;
-async function callDeepSeek(messages, { maxTokens = 2000 } = {}) {
+async function callDeepSeek(messages, { maxTokens = 2000, test = false } = {}) {
   const key = await getMeta('dsKey'); if (!key) throw { code: 'nokey' };
   const model = (await getMeta('dsModel')) || 'deepseek-v4-flash';
   const base = ((await getMeta('dsBase')) || 'https://api.deepseek.com').replace(/\/+$/, '');
@@ -1250,8 +1250,11 @@ async function callDeepSeek(messages, { maxTokens = 2000 } = {}) {
   clearTimeout(timer);
   if (!res.ok) { let msg = ''; try { const j = await res.json(); msg = (j.error && j.error.message) || ''; } catch (e) {} throw { code: res.status, msg }; }
   const j = await res.json();
-  const out = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-  if (!out) throw { code: 'empty' };
+  const ch = (j.choices && j.choices[0]) || {}, msg = ch.message || {};
+  const out = msg.content;
+  // 接続テストは「正しく応答が返ってきたか」だけを見る（V4は答える前に考えるため、本文が空でも接続はできている）
+  if (test) return out || 'OK';
+  if (!out) throw { code: ch.finish_reason === 'length' ? 'length' : 'empty' };
   return out;
 }
 function aiErr(e) {
@@ -1263,6 +1266,7 @@ function aiErr(e) {
     case 402: return 'DeepSeekの残高が不足しています。DeepSeekの管理画面でチャージしてください。';
     case 429: return '混み合っています。少し時間をおいてお試しください。';
     case 'empty': return 'AIから返事がありませんでした。もう一度お試しください。';
+    case 'length': return 'AIが考えている途中で文字数の上限に達しました。期間を短くしてお試しください。';
     default: return `エラーが起きました（${e && e.code}）${e && e.msg ? '：' + e.msg : ''}`;
   }
 }
@@ -1417,7 +1421,7 @@ $('#dsBase').addEventListener('change', async () => {
 });
 $('#dsTest').addEventListener('click', async () => {
   const b = $('#dsTest'); b.disabled = true; b.textContent = '確認中…';
-  try { await callDeepSeek([{ role: 'user', content: '「OK」とだけ返してください。' }], { maxTokens: 10 }); toast('DeepSeekに接続できました'); }
+  try { await callDeepSeek([{ role: 'user', content: '「OK」とだけ返してください。' }], { maxTokens: 64, test: true }); toast('DeepSeekに接続できました'); }
   catch (e) { alert(aiErr(e)); }
   finally { b.disabled = false; b.textContent = 'テスト'; }
 });
